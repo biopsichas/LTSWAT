@@ -5,10 +5,7 @@ import sqliteSetup
 import catchments
 import GISoperations
 import config_utilities
-
 # import calibration, regionalization
-
-
 if config_utilities.options.config != None and os.path.exists(
     config_utilities.options.config
 ):
@@ -36,7 +33,6 @@ print("=========================================================================
 ####################################################################################
 ## END of GIS part of script is time-consuming, therefore commented-out            #
 ############################################
-
 
 settings.DebugingOptions.debug = False  # True
 mayReadFromPickle = False  # True #False#
@@ -72,11 +68,9 @@ import measures
 import measureFunctions
 import settings_measures
 
-settings.defaultCaseSubDir = "basecase_test_012"  ## name of SWAT setup subdirectory
+settings.defaultCaseSubDir = "test_ps_001"  ## name of SWAT setup subdirectory
 # settings.defaultCaseSubDir = "default" ## name of SWAT setup subdirectory
 scenarios = measures.Measures(project)
-
-
 
 ##=====================================================================
 ##   1.4.1.1.	Introduction of new point sources or updating values
@@ -90,15 +84,10 @@ scenarios.implement_aditional_point_sources(
     ADPS_YEARLY_FILE="G:/LIFE_AAA/swat_lt/Data/Pointsources/Small_PointSources_test.txt",
 )
 
-
-
-
-
 if writeProjectToPickle:
     # if not (mayReadFromPickle and os.path.exists(projectPickleFile)):
     print("Writing project pickle...")
     pickle.dump(project, open(projectPickleFile, "wb"), -1)
-
 
 ############################################################################################
 ## Here starts main for loop over the watersheds that fills file and creates SWATPlus setup#
@@ -115,4 +104,4 @@ thread = calculation.calculationLoop(
     calcdependencies=False,
     ThreadCount=4,
 )
-# thread.start()
+thread.start()
