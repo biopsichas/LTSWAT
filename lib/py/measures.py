@@ -262,9 +262,17 @@ class Measures:
 			removedRows = set()
 			for i,ad_row in enumerate(ad_st.itertuples()):
 				if ad_row.command==adps_commands.add.value:
-					st_data = st_data.append(add_new_station(ad_row))
-					ad_st_noCommand.iloc[i,0] = station_last_id
+					station_last_id += 1
+					# add new station to the existing ones
+					ad_st_noCommand.iloc[i, 0] = station_last_id
 					st = st.append(ad_st_noCommand.iloc[i])
+
+					# new data rows filtered by the current ad_row.ID and change ID to the new one
+					new_data_rows = ad_st_data[ad_st_data["ID"] == ad_row.ID].copy()
+					new_data_rows["ID"] = station_last_id
+
+					# add new data rows to the existing ones
+					st_data = st_data.append(new_data_rows)
 				elif ad_row.command==adps_commands.overwrite.value:
 					rl = addrow_row.get(i)
 					if rl is not None:
