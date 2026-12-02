@@ -30,7 +30,7 @@ watershednamelist = []
 #                     'Venta/Block1','Venta/Dabikine','Venta/Uogys','Venta/Vadakstis','Venta/Varduva','Venta/Venta_dwnstr','Venta/Venta_upstr','Venta/Virvycia',
 #                     'Zeimena/Dubinga','Zeimena/Kiauna','Zeimena/Lakaja','Zeimena/Zeimena','Zeimena/Zeimena_upstr']
 
-startyear, endyear = 2023, 2023
+startyear, endyear = 1994, 2024
 
 output, groupedOutput = retention.CalculateApportionment(project, watershednamelist,  startyear=startyear, endyear=endyear, )
 
