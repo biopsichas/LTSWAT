@@ -966,7 +966,21 @@ class Tcropmanagement:
 							manure = (manure[0]+countymanure[0], manure[1]+countymanure[1])
 				## manure coefficient for individual hru
 				if hasattr(hru, "manurecoef"):
-				   manure = (manure[0]*hru.manurecoef,manure[1]*hru.manurecoef)
+					if manure is None:
+						print("\n" + "!" * 50)
+						print("WARNING: No manure data found for HRU object. Setting manure to (0, 0).")
+						if hasattr(hru, 'id'):
+							print(f"-> Failing HRU ID: {hru.id}")
+						print("!" * 50 + "\n")
+						manure = (0.0, 0.0)
+					if not hasattr(hru, 'manurecoef'):
+						print("\n" + "!" * 50)
+						print("WARNING: hru object is missing 'manurecoef' attribute. Defaulting to 1.0.")
+						if hasattr(hru, 'id'):
+							print(f"-> Failing HRU ID: {hru.id}")
+						print("!" * 50 + "\n")
+						hru.manurecoef = 1.0
+					manure = (manure[0]*hru.manurecoef,manure[1]*hru.manurecoef)
 				if hasattr(hru, "fertMaxManure"): # maxManure in N units
 					if hru.fertMaxManure is not None and manure[0]>hru.fertMaxManure:
 						manure = (hru.fertMaxManure, manure[1]/manure[0]*hru.fertMaxManure)

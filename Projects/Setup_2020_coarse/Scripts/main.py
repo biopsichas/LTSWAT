@@ -74,7 +74,7 @@ if writeProjectToPickle:
 ############################################################################################
 ## this list could contain comma separated list of watersheds: eg. #watershednamelist = ['BalticSea/AkmenaDane','BalticSea/Sventoji','Nemunas/Sysa','Nemunas/Gege']
 ## if empty the regenerate all watersheds
-watershednamelist = ['BalticSea/AkmenaDane']
+watershednamelist = ['Venta/Uogys']
 
 # selection of watersheds for inlets
 # list of watersheds for calculation

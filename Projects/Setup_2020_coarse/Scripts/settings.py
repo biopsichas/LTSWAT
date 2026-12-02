@@ -23,7 +23,7 @@ class DebugingOptions :
 	oneHRU = True
 	output = {'daily':['channel_sd','reservoir', 'aquifer','lsunit_nb','lsunit_wb','lsunit_ls' ],
 	'yearly':[]}
-	PGDBhost_h_internal = "192.168.15.108" #hestia cloud
+	PGDBhost_h_internal = "localhost" #hestia cloud
 	PGDBhost = "localhost"
 	
 class RoutingUnitData:
@@ -33,18 +33,16 @@ projectPickleFile = None
 
 # variables to define simulation period, names and meanings as described in SWAT manual chapter about file.cio
 # here information about forecast period is also included
-SimulationPeriod = {"IYR":2017, "NBYR":7, "IDAF":1, "IDAL":365, "NYSKIP":0, "IPRINT":1, "FCSTYR":0, "FCSTDAY":0, "FCSTCYCLES":0}
+SimulationPeriod = {"IYR":1994, "NBYR":26, "IDAF":1, "IDAL":365, "NYSKIP":0, "IPRINT":1, "FCSTYR":0, "FCSTDAY":0, "FCSTCYCLES":0}
 #SimulationPeriod = {"IYR":1994, "NBYR":1, "IDAF":1, "IDAL":365, "NYSKIP":0, "IPRINT":1, "FCSTYR":0, "FCSTDAY":0, "FCSTCYCLES":0}
 Output = {
-	#'daily':['channel_sd','reservoir', 'aquifer','lsunit_nb','lsunit_wb','lsunit_ls','lsunit_pw' ],
+	'daily':['channel_sd','reservoir', 'aquifer','lsunit_nb','lsunit_wb','lsunit_ls','lsunit_pw' ],
 	#,'hru_nb','hru_wb','hru_pw','hru_ls', "ru"],
-	'yearly':['hru_wb','hru_nb','hru_ls','hru_pw','channel_sd','reservoir', 'aquifer','lsunit_nb','lsunit_wb','lsunit_ls','lsunit_pw','ru', 'recall','basin_nb'],
-	#'yearly':['basin_nb'],
-    #'avann':['basin_wb', 'basin_nb', 'basin_ls', 'basin_pw', 'basin_aqu', 'basin_res', 'basin_cha', 'basin_sd_cha', 'basin_psc',
-	#		'lsunit_wb', 'lsunit_nb', 'lsunit_ls', 'lsunit_pw',
-	#		'hru_wb', 'hru_nb', 'hru_ls', 'hru_pw',
-	#		'channel_sd', 'aquifer', 'reservoir', 'recall', 'hyd', 'ru'] # for SWAT+ Check
-    #'avann':['hru_nb'],
+	'yearly':['hru_wb','hru_ls','hru_pw','channel_sd','reservoir', 'aquifer','lsunit_nb','lsunit_wb','lsunit_ls','lsunit_pw','ru', 'recall'],
+	'avann':['basin_wb', 'basin_nb', 'basin_ls', 'basin_pw', 'basin_aqu', 'basin_res', 'basin_cha', 'basin_sd_cha', 'basin_psc',
+			'lsunit_wb', 'lsunit_nb', 'lsunit_ls', 'lsunit_pw',
+			'hru_wb', 'hru_nb', 'hru_ls', 'hru_pw',
+			'channel_sd', 'aquifer', 'reservoir', 'recall', 'hyd', 'ru'] # for SWAT+ Check
 }
 
 if ("DebugingOptions" in locals() and 
@@ -77,10 +75,9 @@ class CoordSyst:
 projectDir = MAINPATH_SETTINGS+"Projects/"+SETUPDIRNAME+"/"
 # root path (including trailing backslash!) of watershed setups
 setupsDir = projectDir+"Watersheds"+"\\"
-
-defaultCaseSubDir="default"
+defaultCaseSubDir="basecase2" # default case subdirectory name
 defaultPGDB="LTSWAT2020_coarse"
-PGPort = 5440 #5433 #5432
+PGPort=5444 #5432
 PGDBhost = "localhost"
 ### DATABASE connection
 def pg_engine(databseName=defaultPGDB):
@@ -129,20 +126,18 @@ class LandUse:
 	FIELDNAME_LANDUSENAME_LU="lucode"	## variable containing name of the field that contains landuse name in landuse file
 	FIELDNAME_LANDUSENAME_RM="globalcode"## variable containing name of the field that contains landuse name in the remap table
 	FIELDNAME_SWATLUNAME="swatcode"	## variable containing name of the field that contains SWAT landuse (crop or urban 4 character ID) name in the remap table
-	TABLENAME_RASTER_SWAT_ID_SHAPES="landuse_raster_ID_Field_shape" # THESE ARE OUTPUTS
-	TABLENAME_RASTER_SWAT_ID_LOOKUP="landuse_swat_raster_lookup"  # THESE ARE OUTPUTS
+	TABLENAME_RASTER_SWAT_ID_SHAPES="landuse_raster_ID_Field_shape"
+	TABLENAME_RASTER_SWAT_ID_LOOKUP="landuse_swat_raster_lookup"
 	FIELDNAME_RASTER_ID="raster_id"
 
-	TABLENAME_RASTER_LUGROUPS_ID_LOOKUP="landusegroup_raster_lookup" 
+	TABLENAME_RASTER_LUGROUPS_ID_LOOKUP="landusegroup_raster_lookup"
 	FIELDNAME_LUGROUPNAME="luclass"
-	FIELDNAME_LUGROUPLOOKUP="swat_id" # WHERE IS THAT?
+	FIELDNAME_LUGROUPLOOKUP="swat_id"
 
 	Raster=commonDataDir+"Rasters\\LUraster.tif"
-	LUvsSWATTable = ("landuse", "globallookup2022")
-	# LUvsSWATTable = ("landuse", "globallookup")
-	# TableShapes = ("landuse", "landuse")
-	TableShapes = ("preproc", "union") # shape files are stored here
-	RasterFile_VAT = ("hru_helper_tables","luraster_vat") # maybe temporal
+	LUvsSWATTable = ("landuse", "globallookup")
+	TableShapes = ("landuse", "landuse")
+	RasterFile_VAT = ("hru_helper_tables","luraster_vat")
 #########################################################################################
 #########################################################################################
 
@@ -472,20 +467,19 @@ defaultCoefficients = [
 #"SSTMAXD":10.0
 #}
 class Drainage:
-	# TableShapes = ("mel_dr10lt", "melioration")
-	TableShapes = ("mel_dr10lt", "melioration2022")
+	TableShapes = ("mel_dr10lt", "melioration")
 	FIELDNAME_TYPE = 'GKODAS'
 	MELIORATION_ALLOWED_TYPES = ['hm0']
 	DDRAIN=1100.0					## depth to subsurface drains [mm]
 	TDRAIN=24.0					   ## time to drain soil to FC (base!)
 	GDRAIN=24.0					   ## drain tile lag
 	LIMREL=0.05						## maximal part of HRU that is drained to activate hru drainage
-	TABLENAME_DRAINAGE_ID_SHAPES="drainage_raster_id_shape" # output
-	TABLENAME_RASTER_DRAINAGE_ID_LOOKUP="drainage_raster_lookup" # output
+	TABLENAME_DRAINAGE_ID_SHAPES="drainage_raster_id_shape"
+	TABLENAME_RASTER_DRAINAGE_ID_LOOKUP="drainage_raster_lookup"
 	FIELDNAME_RASTER_ID="raster_id"
 	raster = commonDataDir+"Rasters\\drainage.tif"
-	HRUDRAINAGE_TABLE = ("hru","hrudrainage") # output
-	HRUDRAINAGE_TABLEtxt = projectDir+"GIS/hrudrainage.txt" # output
+	HRUDRAINAGE_TABLE = ("hru","hrudrainage")
+	HRUDRAINAGE_TABLEtxt = projectDir+"GIS/hrudrainage.txt"
 	SDR = {
 		"RE":15.0,              ## effective radius of drains
 		"SDRAIN":{"A":24000 ,"B":19000,"C":16000,"D":13000},               ## distance between two drain tubes dependent on hydgrp
@@ -518,9 +512,8 @@ class AtmDep:
 	FN_NO3_wet = "NO3_wet"
 	FN_precip = "precipitation"
 	FN_area = "shape_area"
-	Table_BY_CATCHMENTS = ("hru","atmdep_catchm") # output
+	Table_BY_CATCHMENTS = ("hru","atmdep_catchm")
 	TableShapes = ("atm_deposition","atmdep2022")
-	# TableShapes = ("atm_deposition","atmdep2018")
 #########################################################################################
 # BUFFER ZONE DATA
 #########################################################################################
@@ -533,9 +526,9 @@ class AtmDep:
 class BufferZone:
 	COEFFICIENT = 0.05
 	FILTERSTRIP_USE_VFSI = False
-	TableShapes = ("bufferstrips","polygons") # input
-	Table_BY_CATCHMENTS = ("hru","buffzones_catchm") # output
-	Table_STAT_BY_CATCHMENTS = ("hru","buffzones_stat")  # output
+	TableShapes = ("bufferstrips","polygons")
+	Table_BY_CATCHMENTS = ("hru","buffzones_catchm")
+	Table_STAT_BY_CATCHMENTS = ("hru","buffzones_stat")
 	FN_area="Shape_Area"
 	FN_length="Shape_Length"
 #########################################################################################
@@ -639,13 +632,9 @@ riverDefaults = {
 ##ALTERNATIVE_MANAGEMENTS = 
 class Fert:
 	PLANTFERT = ("fert","plant_data")
-	# LIVESTOCK = ("management","livestock_data")
-	# LIVESTOCK = ("management","livestock_data2022")
-	LIVESTOCK = ("management","livestock_data_v2024")
+	LIVESTOCK = ("management","livestock_data_v2025")
 	#ADMINREGIONS = ("fert","region_relation")
-	# PLANNEDYIELD = ("management","yield_data")
-	# PLANNEDYIELD = ("management","yield_data_up2022")
-	PLANNEDYIELD = ("management","yield_data_v2024")
+	PLANNEDYIELD = ("management","yield_data_v2025")
 	PLANTLUCLASSES = ("fert","plants_luclass")
 	PLANTMGT = ("management","plantmng")
 	LANDUSEPROPS = ("management","landuse_properties")
@@ -721,14 +710,14 @@ harvestoperations = {
 #hrulargefarms = projectDir+"GIS/landuse/hrufarms.tif"
 #hrulargefarms_txt = projectDir+"GIS/landuse/hrufarms.txt" ## the same as hrulargefarms just for speed up
 class LargeFarms:
-	TableShape=("landuse","large_farms") # NO NEW TABLE!!!???
+	TableShape=("landuse","large_farms")
 	Raster=commonDataDir+"Rasters\\rlargefarms.tif"
 	HRURaster=setupDataDir+"Rasters\\hrufarms.tif"
 	FIELDNAME_IDField="objectid"## variable containing name of the field that contains SWAT landuse (crop or urban 4 character ID) name in the remap table
 	TABLENAME_RASTER_ID_SHAPES="large_farms_raster_id_shape"
 	TABLENAME_RASTER_ID_LOOKUP="large_farms_raster_lookup"
 	FIELDNAME_RASTER_ID="raster_id"
-	TABLE_BY_HRU=("hru","hru_large_farms") # NO NEW TABLE!!!???
+	TABLE_BY_HRU=("hru","hru_large_farms")
 	FertilizerCoef = 1.2
 
 ### fertilizer regional coefficients
@@ -798,7 +787,7 @@ class LakesReserv:
 	TableShapes=("catchments","lakes_reserv")
 	Field_RES_PSA="Snpl" #Area at normal water level (ha)
 	Field_RES_ESA="Savl" #Area at highest water levev (ha)
-	Field_RES_PVOL="Vnpl" #Volume at normal water level (1000 m3) (ONE THOUSAND m^3!!!!!!)
+	Field_RES_PVOL="Vnpl" #Area at highest water levev (ha) (1000 m3) (ONE THOUSAND m^3!!!!!!)
 	Field_RES_EVOL="Vavl" #Volume at highest water level (1000 m3) (ONE THOUSAND m^3!!!!!!)
 	Field_Depth="gylis" # average depth of lake/reservoir (m)
 	Field_Area="Shape_area" # polygon area in m^2
@@ -898,16 +887,14 @@ CATCHMENTCOEFFICIENT_TABLE = {"ValueTable":(commonDataDir+r'Coefficients.xlsx','
 # this file should contain unique integer pointsource ID as the first column
 PS_MONTHLY_FILE = commonDataDir+"Pointsources/monthly.txt"
 ## table storing catchment ID for each of the pointsources
-PS_catchment_table = ("point_sources","ps_catchment") # output
+PS_catchment_table = ("point_sources","ps_catchment")
 Field_PS_ID = "PSID"
 Field_PS_Name = "PSName"
 ## small pointsource data (yearly)
 ## variable PS_YEARLY provides file name of yearly pointsource data of those pointsources that are not included in PS_MONTHLY_FILE
 ## it must be in MsAccess format
 #PS_YEARLY = {"DB":setupDataDir+"PointSources/Small_PointSources.mdb", "Table":"Small_Points"}
-# PS_YEARLY = ("point_sources", "small")
-PS_YEARLY = ("point_sources", "small_up2023")
-
+PS_YEARLY = ("point_sources", "small")
 ## field names of PS_YEARLY
 PS_YEARLY_FIELDS= {
  "FN_ID":"id",                  # field name of field(integer) containing unique id 
@@ -921,7 +908,7 @@ PS_YEARLY_FIELDS= {
  "FN_Y":"y" 	                # field name of field(double) containing value of pointsource Y coordinate
 }
 ## table containing catchmentID for each of the PS_YEARLY rows
-PS_YEARLY_CATCHMENT_TABLE = ("point_sources", "small_catch") # output
+PS_YEARLY_CATCHMENT_TABLE = ("point_sources", "small_catch_updated")
 # this file should contain attached chatchment id
 PS_ATTACHMENT_MANUAL = commonDataDir+r"Pointsources\pointsources_attachment_manual.txt"
 
