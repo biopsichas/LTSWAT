@@ -491,6 +491,18 @@ class SqliteSetup:
 					x.wst = wsta['id']
 					x.save()
 
+		# Assign a default weather station to any aquifer not covered by the
+		# catchment loop above (e.g. the deep aquifer created in insert_aquifers).
+		# Without this, Aquifer_con.wst_id stays NULL → SWAT+ reads wst=0 →
+		# NUM_TOT(0) subscript crash in cli_tmeas.f90.
+		if wsta_list:
+			default_wst_id = wsta_list[0]['id']
+			for aqu in connect.Aquifer_con.select():
+				if aqu.wst_id is None:
+					print(f'  Warning: aquifer "{aqu.name}" had no weather station; assigning default wst_id={default_wst_id}')
+					aqu.wst = default_wst_id
+					aqu.save()
+
 		setupDir = self.SetupPath() + f"{settings.defaultCaseSubDir}\\"
 
 		# prepare weather text files
@@ -2187,7 +2199,35 @@ class SqliteSetup:
 				LU2Wetland = a
 		else:
 			LU2Wetland = None
-
+		# === Pre-pass: select HRUs per groupcode based on application_fraction ===
+		selected_hrus_for_wetland = None
+		if LU2Wetland is not None:
+			eligible_by_group = {}
+			for cment in self.watershed.catchments:
+				if not cment.hasHRUs(): continue
+				for HRU in cment.HRUs:
+					if HRU.landuse.code in wetland_lu: continue
+					mgtproj_pre = defaultmgtproj if HRU.cropmanagement is None else HRU.cropmanagement
+					if mgtproj_pre is None: continue
+					mgtdata_pre = mgtproj_pre.data.get(HRU.landuse.code)
+					if mgtdata_pre is None: continue
+					gc_pre = mgtdata_pre.luclass.upper()
+					if LU2Wetland.get(gc_pre) is None: continue
+					if gc_pre not in eligible_by_group:
+						eligible_by_group[gc_pre] = []
+					eligible_by_group[gc_pre].append(HRU.HRUnumWatershed)
+			selected_hrus_for_wetland = set()
+			for gc, hruids in eligible_by_group.items():
+				frac = LU2Wetland.get(gc, {}).get('application_fraction', 1.0)
+				sorted_ids = sorted(hruids)
+				if frac >= 1.0:
+					n_sel = len(sorted_ids)
+				elif frac <= 0.0:
+					n_sel = 0
+				else:
+					n_sel = max(1, int(len(sorted_ids) * frac))
+				selected_hrus_for_wetland.update(sorted_ids[:n_sel])
+		# === End pre-pass ===
 		for cment in self.watershed.catchments:
 			if not cment.hasHRUs(): continue
 			for HRU in cment.HRUs:
@@ -2211,18 +2251,22 @@ class SqliteSetup:
 					hru_wetland_dict[hruid] = wobj[0]['id']
 				else:
 					if LU2Wetland is None: continue
+					if selected_hrus_for_wetland is not None and hruid not in selected_hrus_for_wetland:
+						continue
 					mgtproj = defaultmgtproj if HRU.cropmanagement is None else HRU.cropmanagement
 					mgtdata = mgtproj.data[HRU.landuse.code]
 					groupcode = mgtdata.luclass.upper()
 					wetlandSett  = LU2Wetland.get(groupcode)
 					if wetlandSett is None: continue
-					wobj = wetlandobjs.get(groupcode, None)
+					wetland_key = hruid
+					wobj = wetlandobjs.get(wetland_key, None)
 					if wobj is None:
-						hyd_wet = hyd_wet_default(id=wid, name=f'm_hydwet_{groupcode}')
-						hyd_wet.update(wetlandSett)
+						hyd_wet = hyd_wet_default(id=wid, name=f'm_hydwet_{groupcode}_{hruid}')
+						swat_sett = {k: v for k, v in wetlandSett.items() if k != 'application_fraction'}
+						hyd_wet.update(swat_sett)
 						wet = {
 							'id': wid,
-							'name': f'm_hydwet_{groupcode}',
+							'name': f'm_wet_{groupcode}_{hruid}',
 							'init': winit_id,
 							'hyd': wid,
 							'rel': res_rel_id,
@@ -2230,7 +2274,7 @@ class SqliteSetup:
 							'nut': wnut_id
 						}
 						wobj=(wet, hyd_wet)
-						wetlandobjs[groupcode]=wobj
+						wetlandobjs[wetland_key] = wobj
 						wid=wid+1
 					hru_wetland_dict[hruid] = wobj[0]['id']
 
@@ -2363,8 +2407,11 @@ class SqliteSetup:
 			cmentArea = cment.area+cment.externalarea
 			cmnetAreaExtFr = 1+cment.externalarea/cment.area
 			for HRU in cment.HRUs:
-				nutsp = nutrients_dict.get(HRU.soil.id)
+				# print(f"Checking HRU Soil - ID: {HRU.soil.id}, Code: {HRU.soil.code}")
+				# nutsp = nutrients_dict.get(HRU.soil.id)
+				nutsp = nutrients_dict.get(HRU.soil.code)
 				if nutsp is None:
+					# print(f"  --> [WRITE] Attempting to insert database record for: soilnut_{HRU.soil.code}")
 					nutspid = len(nutrients_dict)+1
 					if config.SelectedSWATVersion.PAIC<2:
 						nut = soils.Nutrients_sol.create(
@@ -2398,7 +2445,8 @@ class SqliteSetup:
 						sw_frac=0,
 						nutrients=nut.id
 					)
-					nutrients_dict[HRU.soil.id] = (nut,sp)
+					# nutrients_dict[HRU.soil.id] = (nut,sp)
+					nutrients_dict[HRU.soil.code] = (nut, sp)
 				else:
 					nut,sp = nutsp
 				hruid = HRU.HRUnumWatershed #HRUnumSubbasin
