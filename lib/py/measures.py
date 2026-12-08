@@ -114,7 +114,7 @@ measure_landuse_conversion_to_sedimentation_ponds_and_wetlands= HRULevelMeasure(
 measure_fertilizertiming = HRULevelMeasure(
 	name = "Fertilizer timing",
 	mgtid = 'fertilizertiming',
-	plantnmg = ("measures", "plantmng_fertilizertiming"),
+	plantnmg = ("measures", "plantmng_fertilizertiming_v2"),
 	testfunction = combined_testfunction_and([generic_alternative_mng_test_hru,genericFilter]),
 	modifyfunction = apply_alternative_management
 )
