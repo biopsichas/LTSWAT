@@ -121,18 +121,33 @@ class TileDrainForMeasures:
 
 
 
- 
-class ManagedDrainageDecisionTable:
-	drain_control_dtl = """name                     conds      alts      acts  	!open drains in spring and close in autumn
-control_drainage             2         2         2  
-var                        obj   obj_num           lim_var      lim_op     lim_const      		alt1    alt2     
-jday                       hru         0              null          -     149.00000         		=     	-      	!close drains on day 149
-jday                       hru         0              null          -     271.00000         		-       =      	!open drains on day 271
-jday                       hru         0              null          -       1.00000                 -       =       !open drains on day 1
-act_typ                    obj   obj_num              name     option     const     const2    fp  	outcome           
-drain_control              hru         0       close_summer     null       0.00000   1.00000   null  	y   n       
-drain_control              hru         0        open_fall       null    1100.00000   1.00000   null  	n   y """
 
+class ManagedDrainageDecisionTable:
+	drain_control_dtl = """name                     conds      alts      acts       !open drains in spring and close in autumn
+	control_drainage             3         2         2  
+	var                        obj   obj_num           lim_var      lim_op     lim_const             alt1    alt2     
+	jday                       hru         0              null          -      65.00000                 =       -       !open drains on day 65 (early March)
+	jday                       hru         0              null          -     295.00000                 -       =       !close drains on day 295 (late October)
+	jday                       hru         0              null          -       1.00000                 -       =       !close drains on day 1 (keep closed at year start)
+	act_typ                    obj   obj_num              name     option        const     const2    fp  outcome           
+	drain_control              hru         0       close_summer      null       0.00000   1.00000   null  y   n       
+	drain_control              hru         0        open_fall        null    1100.00000   1.00000   null  n   y """
+
+	drain_control_seasonal_dtl = """name                     conds      alts      acts       !open drains in spring and close after harvest - close in summer if low soil water and plant hu > 0.5
+control_drainage             6         4         4  
+var                        obj   obj_num           lim_var            lim_op     lim_const      alt1      alt2      alt3      alt4  
+jday                       hru         0              null                 -      65.00000         =         -         -         -       !open drains on day 65
+days_harv                  hru         0              null                 -      14.00000         -         >         -         -       !close drains 14 days after harvest
+jday                       hru         0              null                 -     295.00000         -         >         -         -       !close drains on day 295
+phu_plant                  hru         0              null                 -       0.50000         -         -         >         -       !plant heat units > 0.5 - check for summer closing
+soil_water                 hru         0                fc                 *       0.50000         -         -         <         -       !sw < 0.5*fc - check for summer closing
+phu_plant                  hru         0              null                 -       1.00000         -         -         -         >       !open when plant heat units > 1.0
+act_typ                    obj   obj_num              name            option         const        const2                fp  outcome           
+drain_control              hru         0       open_spring              null       1.00000       1.00000              null  y   n   n   n   
+drain_control              hru         0        close_fall              null       0.00000       1.00000              null  n   y   n   n   
+drain_control              hru         0      close_summer              null       0.00000       1.00000              null  n   n   y   n   
+drain_control              hru         0       open_summer              null       1.00000       1.00000              null  n   n   n   y
+"""
 
 class FertilizerApplicationTypes(Enum):
 	drill = "drill"
